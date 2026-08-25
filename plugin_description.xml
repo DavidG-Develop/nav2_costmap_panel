@@ -1,0 +1,5 @@
+<library path="nav2_costmap_panel">
+  <class name="nav2_costmap_panel/CostmapPanel" type="nav2_costmap_panel::CostmapPanel" base_class_type="rviz_common::Panel">
+    <description>Inspect, configure, toggle, and export Nav2 costmap layers and filters.</description>
+  </class>
+</library>
