@@ -179,9 +179,12 @@ QVBoxLayout * ParameterDialog::group(const QString & name)
 void ParameterDialog::filterParameters(const QString & text)
 {
   const QString needle = text.trimmed();
+  const std::string plugin_prefix = plugin_name_ + ".";
   std::map<QString, bool> section_matches;
   for (const auto & entry : values_) {
-    const QString name = QString::fromStdString(entry.first);
+    const std::string relative_name = entry.first.rfind(plugin_prefix, 0) == 0 ?
+      entry.first.substr(plugin_prefix.size()) : entry.first;
+    const QString name = QString::fromStdString(relative_name);
     const QString description = QString::fromStdString(entry.second.descriptor.description);
     const bool visible = needle.isEmpty() || name.contains(needle, Qt::CaseInsensitive) ||
       description.contains(needle, Qt::CaseInsensitive);
