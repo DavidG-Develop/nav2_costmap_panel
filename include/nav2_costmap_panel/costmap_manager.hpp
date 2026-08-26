@@ -31,6 +31,7 @@ public:
   ParameterManager * parameters() const {return parameters_.get();}
   const CostmapInfo & local() const {return local_;}
   const CostmapInfo & global() const {return global_;}
+  bool discoveryComplete() const {return pending_requests_ == 0;}
 
 Q_SIGNALS:
   void costmapsChanged();

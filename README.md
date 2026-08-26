@@ -25,7 +25,7 @@ colcon test-result --verbose
 
 Start RViz2, select **Panels → Add New Panel**, and choose `nav2_costmap_panel/CostmapPanel`. Enter a robot namespace and press **Refresh**. Costmap nodes detected in the ROS graph are also offered in the editable namespace selector.
 
-The panel resolves `local_costmap/local_costmap` and `global_costmap/global_costmap`. Empty input and `/` mean the root namespace; `robot1`, `/robot1`, and nested names such as `/fleet/robot1` are normalized. One costmap may remain usable when the other is absent.
+The panel resolves `local_costmap/local_costmap` and `global_costmap/global_costmap`. Empty input and `/` mean the root namespace; `robot1`, `/robot1`, and nested names such as `/fleet/robot1` are normalized. One costmap may remain usable when the other is absent. If `/` is selected, neither root costmap exists, and graph discovery found a namespaced costmap, the first discovered namespace is selected and refreshed automatically.
 
 Click a layer card body to update `<instance>.enabled`. Standard Nav2 filter cards instead call the namespaced `<instance>/toggle_filter` `std_srvs/srv/SetBool` service because changing a filter's `enabled` parameter does not change its runtime state. Service requests are asynchronous and failures are displayed.
 

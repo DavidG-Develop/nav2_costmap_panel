@@ -10,7 +10,6 @@
 #include "nav2_costmap_panel/parameter_manager.hpp"
 #include "nav2_costmap_panel/types.hpp"
 
-class QFormLayout;
 class QLabel;
 class QLineEdit;
 class QToolButton;
@@ -39,7 +38,7 @@ private:
   void loaded(std::vector<ParameterInfo> values, const std::string & error);
   QWidget * makeEditor(const ParameterInfo & parameter);
   bool editorValue(const ParameterInfo & original, rclcpp::Parameter & output, QString & error) const;
-  QFormLayout * group(const QString & name);
+  QVBoxLayout * group(const QString & name);
   void filterParameters(const QString & text);
 
   ParameterManager * manager_;
@@ -50,10 +49,10 @@ private:
   QLabel * status_;
   std::map<std::string, ParameterInfo> values_;
   std::map<std::string, QWidget *> editors_;
-  std::map<QString, QFormLayout *> groups_;
+  std::map<QString, QVBoxLayout *> groups_;
   std::map<QString, QWidget *> group_containers_;
   std::map<QString, QToolButton *> group_buttons_;
-  std::map<std::string, QWidget *> labels_;
+  std::map<std::string, QWidget *> rows_;
   std::map<std::string, QString> parameter_sections_;
   bool load_finished_{false};
 };

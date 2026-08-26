@@ -34,7 +34,7 @@ LayerCard::LayerCard(const CostmapPluginInfo & plugin, QWidget * parent)
   settings_button_->setFixedSize(32, 32);
   settings_button_->setStyleSheet(
     QStringLiteral("QToolButton { font-size: 20px; border: none; border-radius: 4px; }"
-      "QToolButton:hover { background: palette(midlight); }"));
+      "QToolButton:hover { background-color: rgba(127, 127, 127, 45); }"));
   settings_button_->setToolTip(tr("Edit parameters"));
   layout->addWidget(settings_button_);
   connect(settings_button_, &QToolButton::clicked, this, &LayerCard::settingsRequested);
@@ -48,7 +48,7 @@ void LayerCard::setPlugin(const CostmapPluginInfo & plugin)
   name_label_->setStyleSheet(QStringLiteral("font-size: 13px; font-weight: 600;"));
   type_label_->setText(
     plugin.type.empty() ? tr("Plugin type parameter unavailable") : QString::fromStdString(plugin.type));
-  type_label_->setStyleSheet(QStringLiteral("font-size: 10px; color: palette(mid);"));
+  type_label_->setStyleSheet(QStringLiteral("font-size: 10px;"));
   modified_label_->setVisible(plugin.modified);
   setToolTip(
     plugin.has_enabled_parameter ? tr("Click to enable or disable") :

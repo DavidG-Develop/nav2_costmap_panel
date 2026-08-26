@@ -6,6 +6,7 @@
 
 #include <QComboBox>
 #include <QFileDialog>
+#include <QFrame>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -15,6 +16,7 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QToolButton>
+#include <QTimer>
 #include <QVBoxLayout>
 #include <pluginlib/class_list_macros.hpp>
 #include <rviz_common/display_context.hpp>
@@ -93,11 +95,14 @@ CostmapPanel::CostmapPanel(QWidget * parent)
   header->addWidget(namespace_box_, 1);
   header->addWidget(refresh_button);
   auto * content_widget = new QWidget(this);
+  content_widget->setObjectName(QStringLiteral("costmapPanelContent"));
   content_widget->setLayout(content_layout_);
   content_layout_->setAlignment(Qt::AlignTop);
   content_layout_->setContentsMargins(4, 8, 4, 8);
   content_layout_->setSpacing(12);
   auto * scroll = new QScrollArea(this);
+  scroll->setObjectName(QStringLiteral("costmapPanelScroll"));
+  scroll->setFrameShape(QFrame::NoFrame);
   scroll->setWidgetResizable(true);
   scroll->setWidget(content_widget);
   export_button_->setText(tr("Export"));
@@ -120,13 +125,17 @@ CostmapPanel::CostmapPanel(QWidget * parent)
   connect(refresh_button, &QPushButton::clicked, this, &CostmapPanel::refresh);
   connect(namespace_box_->lineEdit(), &QLineEdit::returnPressed, this, &CostmapPanel::refresh);
   setStyleSheet(QStringLiteral(
-    "QGroupBox { font-weight: 700; border: 1px solid palette(mid); border-radius: 7px;"
+    "QWidget#costmapPanelContent, QScrollArea#costmapPanelScroll,"
+    " QScrollArea#costmapPanelScroll > QWidget > QWidget { background-color: transparent; }"
+    "QScrollArea#costmapPanelScroll { border: none; }"
+    "QGroupBox { background-color: transparent; font-weight: 700;"
+    " border: 1px solid palette(mid); border-radius: 7px;"
     " margin-top: 10px; padding-top: 10px; }"
     "QGroupBox::title { subcontrol-origin: margin; left: 10px; padding: 0 5px; }"
     "QFrame#costmapLayerCard { border: 1px solid palette(mid); border-radius: 7px; }"
-    "QFrame#costmapLayerCard[active=\"true\"] { background: palette(base);"
+    "QFrame#costmapLayerCard[active=\"true\"] { background-color: transparent;"
     " border-left: 4px solid #3daee9; color: palette(text); }"
-    "QFrame#costmapLayerCard[active=\"false\"] { background: palette(alternate-base);"
+    "QFrame#costmapLayerCard[active=\"false\"] { background-color: rgba(127, 127, 127, 35);"
     " border-left: 4px solid palette(mid); color: palette(mid); }"));
 }
 
@@ -175,13 +184,23 @@ void CostmapPanel::refresh()
 
 void CostmapPanel::rebuild()
 {
+  const bool any = manager_->local().available || manager_->global().available;
+  const bool root_selected =
+    CostmapManager::normalizeNamespace(namespace_box_->currentText().toStdString()).empty();
+  if (!any && manager_->discoveryComplete() && root_selected && namespace_box_->count() > 1) {
+    namespace_box_->setCurrentIndex(1);
+    status_label_->setText(
+      tr("No root costmap found; discovering %1...").arg(namespace_box_->currentText()));
+    QTimer::singleShot(0, this, &CostmapPanel::refresh);
+    return;
+  }
+
   while (QLayoutItem * item = content_layout_->takeAt(0)) {
     delete item->widget();
     delete item;
   }
   buildCostmap(tr("GLOBAL COSTMAP"), manager_->global(), content_layout_);
   buildCostmap(tr("LOCAL COSTMAP"), manager_->local(), content_layout_);
-  const bool any = manager_->local().available || manager_->global().available;
   status_label_->setText(any ? QString() : tr("No costmap parameter services are currently available."));
   export_button_->setEnabled(any);
 }

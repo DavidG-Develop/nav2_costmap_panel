@@ -6,7 +6,7 @@
 #include <QCheckBox>
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
-#include <QFormLayout>
+#include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -91,14 +91,22 @@ ParameterDialog::ParameterDialog(
   tree_controls->addWidget(collapse_all);
   layout->addLayout(tree_controls);
   auto * scroll = new QScrollArea(this);
+  scroll->setObjectName(QStringLiteral("parameterScroll"));
+  scroll->setFrameShape(QFrame::NoFrame);
   scroll->setWidgetResizable(true);
   auto * sections = new QWidget(scroll);
+  sections->setObjectName(QStringLiteral("parameterSections"));
   sections_layout_ = new QVBoxLayout(sections);
   sections_layout_->setContentsMargins(4, 4, 4, 4);
   sections_layout_->setSpacing(3);
   sections_layout_->addStretch(1);
   scroll->setWidget(sections);
   layout->addWidget(scroll, 1);
+  setStyleSheet(QStringLiteral(
+    "QScrollArea#parameterScroll, QScrollArea#parameterScroll > QWidget > QWidget,"
+    " QWidget#parameterSections, QWidget#parameterGroup, QWidget#parameterGroupBody,"
+    " QWidget#parameterRow, QWidget#parameterLabel { background-color: transparent; }"
+    "QScrollArea#parameterScroll { border: none; }"));
   connect(search_, &QLineEdit::textChanged, this, &ParameterDialog::filterParameters);
   connect(expand_all, &QPushButton::clicked, this, [this]() {
     for (const auto & group : group_buttons_) {group.second->setChecked(true);}
@@ -131,11 +139,12 @@ ParameterDialog::ParameterDialog(
   });
 }
 
-QFormLayout * ParameterDialog::group(const QString & name)
+QVBoxLayout * ParameterDialog::group(const QString & name)
 {
   const auto found = groups_.find(name);
   if (found != groups_.end()) {return found->second;}
   auto * container = new QWidget(this);
+  container->setObjectName(QStringLiteral("parameterGroup"));
   auto * container_layout = new QVBoxLayout(container);
   container_layout->setContentsMargins(0, 0, 0, 0);
   container_layout->setSpacing(0);
@@ -149,9 +158,10 @@ QFormLayout * ParameterDialog::group(const QString & name)
   button->setStyleSheet(QStringLiteral(
     "QToolButton { border: 0; padding: 5px; font-weight: 600; text-align: left; }"));
   auto * body = new QWidget(container);
-  auto * form = new QFormLayout(body);
-  form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
-  form->setContentsMargins(18, 5, 8, 9);
+  body->setObjectName(QStringLiteral("parameterGroupBody"));
+  auto * rows = new QVBoxLayout(body);
+  rows->setContentsMargins(18, 5, 8, 9);
+  rows->setSpacing(5);
   container_layout->addWidget(button);
   container_layout->addWidget(body);
   body->setVisible(button->isChecked());
@@ -160,10 +170,10 @@ QFormLayout * ParameterDialog::group(const QString & name)
   connect(button, &QToolButton::toggled, this, [button](bool expanded) {
     button->setArrowType(expanded ? Qt::DownArrow : Qt::RightArrow);
   });
-  groups_[name] = form;
+  groups_[name] = rows;
   group_containers_[name] = container;
   group_buttons_[name] = button;
-  return form;
+  return rows;
 }
 
 void ParameterDialog::filterParameters(const QString & text)
@@ -175,8 +185,7 @@ void ParameterDialog::filterParameters(const QString & text)
     const QString description = QString::fromStdString(entry.second.descriptor.description);
     const bool visible = needle.isEmpty() || name.contains(needle, Qt::CaseInsensitive) ||
       description.contains(needle, Qt::CaseInsensitive);
-    labels_.at(entry.first)->setVisible(visible);
-    editors_.at(entry.first)->setVisible(visible);
+    rows_.at(entry.first)->setVisible(visible);
     section_matches[parameter_sections_.at(entry.first)] |= visible;
   }
 
@@ -216,7 +225,14 @@ void ParameterDialog::loaded(std::vector<ParameterInfo> values, const std::strin
       tr("This parameter is marked read-only by its ROS descriptor.") :
       tr("Runtime mutability is not advertised; the running plugin decides on Apply.");
     editor->setToolTip(tooltip);
-    auto * field_label = new QWidget(this);
+    auto * row = new QWidget(this);
+    row->setObjectName(QStringLiteral("parameterRow"));
+    auto * row_layout = new QHBoxLayout(row);
+    row_layout->setContentsMargins(0, 0, 0, 0);
+    row_layout->setSpacing(10);
+    auto * field_label = new QWidget(row);
+    field_label->setObjectName(QStringLiteral("parameterLabel"));
+    field_label->setMinimumWidth(190);
     auto * field_label_layout = new QHBoxLayout(field_label);
     field_label_layout->setContentsMargins(0, 0, 0, 0);
     field_label_layout->setSpacing(5);
@@ -231,12 +247,14 @@ void ParameterDialog::loaded(std::vector<ParameterInfo> values, const std::strin
     field_label_layout->addWidget(field_name, 1);
     if (!editable) {
       editor->setStyleSheet(
-        QStringLiteral("color: palette(mid); background: palette(alternate-base);"));
+        QStringLiteral("color: palette(mid); background-color: rgba(127, 127, 127, 35);"));
       field_name->setStyleSheet(QStringLiteral("color: palette(mid);"));
     }
-    group(section)->addRow(field_label, editor);
+    row_layout->addWidget(field_label);
+    row_layout->addWidget(editor, 1);
+    group(section)->addWidget(row);
     editors_[parameter.name] = editor;
-    labels_[parameter.name] = field_label;
+    rows_[parameter.name] = row;
     parameter_sections_[parameter.name] = section;
     values_[parameter.name] = std::move(parameter);
   }
