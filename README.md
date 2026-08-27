@@ -2,11 +2,13 @@
 
 An RViz2 panel for discovering, inspecting, editing, enabling/disabling, and exporting Nav2 costmap layers and filters at runtime. Plugin schemas are discovered through standard ROS 2 parameter services; no Nav2 layer type or parameter list is hardcoded.
 
-Panel:
-![Panel](imgs/panel.png)
+**Panel**
 
-Config pop-up:
-![Config pop-up](imgs/config.png)
+<img src="imgs/panel.png" alt="Panel" width="40%">
+
+**Config pop-up**
+
+<img src="imgs/config.png" alt="Config pop-up" width="80%">
 
 ## Supported platforms
 
