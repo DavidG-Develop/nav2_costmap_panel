@@ -21,6 +21,7 @@ public:
 Q_SIGNALS:
   void toggleRequested(bool enabled);
   void settingsRequested();
+  void maskEditRequested();
 
 protected:
   void mouseReleaseEvent(QMouseEvent * event) override;
@@ -31,6 +32,7 @@ private:
   QLabel * type_label_;
   QLabel * modified_label_;
   QToolButton * settings_button_;
+  QToolButton * mask_button_;
 };
 
 }  // namespace nav2_costmap_panel

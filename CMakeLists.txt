@@ -10,6 +10,9 @@ find_package(pluginlib REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rcl_interfaces REQUIRED)
 find_package(rviz_common REQUIRED)
+find_package(rviz_rendering REQUIRED)
+find_package(nav_msgs REQUIRED)
+find_package(nav2_msgs REQUIRED)
 find_package(std_srvs REQUIRED)
 find_package(yaml_cpp_vendor REQUIRED)
 find_package(yaml-cpp REQUIRED)
@@ -27,9 +30,13 @@ endif()
 add_library(${PROJECT_NAME} SHARED
   src/costmap_manager.cpp src/costmap_panel.cpp src/layer_card.cpp
   src/parameter_dialog.cpp src/parameter_manager.cpp
+  src/mask_model.cpp src/mask_io.cpp src/mask_transport.cpp
+  src/mask_canvas.cpp src/mask_editor.cpp
   include/${PROJECT_NAME}/costmap_manager.hpp include/${PROJECT_NAME}/costmap_panel.hpp
   include/${PROJECT_NAME}/layer_card.hpp include/${PROJECT_NAME}/parameter_dialog.hpp
-  include/${PROJECT_NAME}/parameter_manager.hpp)
+  include/${PROJECT_NAME}/parameter_manager.hpp
+  include/${PROJECT_NAME}/mask_transport.hpp
+  include/${PROJECT_NAME}/mask_canvas.hpp include/${PROJECT_NAME}/mask_editor.hpp)
 target_include_directories(${PROJECT_NAME} PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:include>)
 target_link_libraries(${PROJECT_NAME}
@@ -37,6 +44,9 @@ target_link_libraries(${PROJECT_NAME}
     pluginlib::pluginlib
     rclcpp::rclcpp
     rviz_common::rviz_common
+    rviz_rendering::rviz_rendering
+    ${nav_msgs_TARGETS}
+    ${nav2_msgs_TARGETS}
     ${std_srvs_TARGETS}
   PRIVATE
     ${NAV2_COSTMAP_PANEL_QT_WIDGETS}
@@ -53,8 +63,28 @@ if(BUILD_TESTING)
   if(TARGET test_namespace)
     target_link_libraries(test_namespace ${PROJECT_NAME})
   endif()
+  ament_add_gtest(test_mask_model test/test_mask_model.cpp)
+  if(TARGET test_mask_model)
+    target_link_libraries(test_mask_model ${PROJECT_NAME} ${NAV2_COSTMAP_PANEL_QT_WIDGETS})
+  endif()
+  ament_add_gtest(test_mask_gui test/test_mask_gui.cpp ENV "QT_QPA_PLATFORM=offscreen")
+  if(TARGET test_mask_gui)
+    target_link_libraries(test_mask_gui ${PROJECT_NAME} ${NAV2_COSTMAP_PANEL_QT_WIDGETS})
+  endif()
+  # Keep DDS tests enabled on normal ROS installations. Restricted environments
+  # may compile them without registering execution; this is not a runtime pass.
+  option(NAV2_COSTMAP_PANEL_TEST_DDS "Run mask editor tests requiring DDS sockets" ON)
+  ament_add_gtest_executable(test_mask_editor test/test_mask_editor.cpp)
+  if(TARGET test_mask_editor)
+    target_link_libraries(test_mask_editor ${PROJECT_NAME} ${NAV2_COSTMAP_PANEL_QT_WIDGETS})
+    if(NAV2_COSTMAP_PANEL_TEST_DDS)
+      ament_add_gtest_test(test_mask_editor ENV "QT_QPA_PLATFORM=offscreen" "ROS_DOMAIN_ID=217"
+        "ROS_LOG_DIR=${CMAKE_CURRENT_BINARY_DIR}/ros_test_logs")
+    endif()
+  endif()
 endif()
 ament_export_include_directories(include)
 ament_export_libraries(${PROJECT_NAME})
-ament_export_dependencies(pluginlib rclcpp rcl_interfaces rviz_common std_srvs yaml_cpp_vendor)
+ament_export_dependencies(pluginlib rclcpp rcl_interfaces rviz_common rviz_rendering nav_msgs std_srvs yaml_cpp_vendor)
+ament_export_dependencies(nav2_msgs)
 ament_package()

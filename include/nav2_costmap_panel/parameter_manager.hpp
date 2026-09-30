@@ -29,6 +29,8 @@ public:
   explicit ParameterManager(rclcpp::Node::SharedPtr node, QObject * parent = nullptr);
   void loadPrefix(const std::string & node_name, const std::string & prefix, LoadCallback callback);
   void loadCostmap(const std::string & node_name, LoadCallback callback);
+  void loadNamed(const std::string & node_name, const std::vector<std::string> & names,
+    LoadCallback callback);
   void setAtomically(
     const std::string & node_name, const std::vector<rclcpp::Parameter> & parameters,
     SetCallback callback);

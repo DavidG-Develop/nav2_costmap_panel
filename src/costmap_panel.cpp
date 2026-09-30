@@ -25,6 +25,8 @@
 
 #include "nav2_costmap_panel/layer_card.hpp"
 #include "nav2_costmap_panel/parameter_dialog.hpp"
+#include "nav2_costmap_panel/mask_editor.hpp"
+#include "nav2_costmap_panel/mask_transport.hpp"
 
 namespace nav2_costmap_panel
 {
@@ -121,7 +123,13 @@ CostmapPanel::CostmapPanel(QWidget * parent)
   layout->addLayout(header);
   layout->addWidget(status_label_);
   layout->addWidget(scroll, 1);
-  layout->addWidget(export_button_);
+  auto * footer = new QHBoxLayout;
+  auto * mask_button = new QPushButton(tr("Edit filter mask"), this);
+  footer->addWidget(mask_button); footer->addWidget(export_button_);
+  layout->addLayout(footer);
+  connect(mask_button, &QPushButton::clicked, this, [this]() {
+    openMask(CostmapManager::costmapNode(namespace_box_->currentText().toStdString(), "global"), {});
+  });
   connect(refresh_button, &QPushButton::clicked, this, &CostmapPanel::refresh);
   connect(namespace_box_->lineEdit(), &QLineEdit::returnPressed, this, &CostmapPanel::refresh);
   setStyleSheet(QStringLiteral(
@@ -139,10 +147,17 @@ CostmapPanel::CostmapPanel(QWidget * parent)
     " border-left: 4px solid palette(mid); color: palette(mid); }"));
 }
 
+CostmapPanel::~CostmapPanel()
+{
+  // Editors must detach their tools/displays while their ROS managers still exist.
+  if (mask_editor_) {delete mask_editor_.data();}
+}
+
 void CostmapPanel::onInitialize()
 {
   auto node = getDisplayContext()->getRosNodeAbstraction().lock()->get_raw_node();
   manager_ = std::make_unique<CostmapManager>(node, this);
+  mask_transport_ = std::make_unique<MaskTransport>(node, this);
   connect(manager_.get(), &CostmapManager::costmapsChanged, this, &CostmapPanel::rebuild);
   connect(manager_.get(), &CostmapManager::operationFailed, this, [this](const QString & reason) {
     QMessageBox::warning(this, tr("Costmap parameter update failed"), reason);
@@ -228,6 +243,9 @@ void CostmapPanel::buildCostmap(const QString & title, const CostmapInfo & info,
           connect(card, &LayerCard::settingsRequested, this, [this, &info, plugin]() {
             openSettings(info.node_name, plugin);
           });
+          connect(card, &LayerCard::maskEditRequested, this, [this, &info, plugin]() {
+            openMask(info.node_name, plugin.name);
+          });
           box_layout->addWidget(card);
         }
       };
@@ -247,6 +265,18 @@ void CostmapPanel::openSettings(const std::string & node_name, const CostmapPlug
     manager_->reloadCostmap(node_name);
   });
   dialog->open();
+}
+
+void CostmapPanel::openMask(const std::string & node_name, const std::string & plugin)
+{
+  if (!manager_ || !mask_transport_) {return;}
+  // One editor owns the panel's active subscriptions and drawing tool at a time.
+  if (mask_editor_) {mask_editor_->show(); mask_editor_->raise(); mask_editor_->activateWindow(); return;}
+  auto node = getDisplayContext()->getRosNodeAbstraction().lock()->get_raw_node();
+  mask_editor_ = new MaskEditor(getDisplayContext(), node, mask_transport_.get(),
+    manager_->parameters(), node_name, plugin, this);
+  mask_editor_->setAttribute(Qt::WA_DeleteOnClose);
+  mask_editor_->show();
 }
 
 void CostmapPanel::exportYaml(int scope)

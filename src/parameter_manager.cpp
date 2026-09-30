@@ -11,6 +11,11 @@
 
 namespace nav2_costmap_panel
 {
+void ParameterManager::loadNamed(const std::string & node_name,
+  const std::vector<std::string> & names, LoadCallback callback)
+{
+  loadListed(node_name, names, std::move(callback));
+}
 
 ParameterManager::ParameterManager(rclcpp::Node::SharedPtr node, QObject * parent)
 : QObject(parent), node_(std::move(node))
@@ -44,7 +49,7 @@ void ParameterManager::listParameters(
     return;
   }
   auto request = std::make_shared<Service::Request>();
-  request->prefixes = {prefix};
+  if (!prefix.empty()) {request->prefixes = {prefix};}
   request->depth = 0;
   client->async_send_request(
     request,

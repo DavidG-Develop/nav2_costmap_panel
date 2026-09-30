@@ -12,7 +12,8 @@ namespace nav2_costmap_panel
 
 LayerCard::LayerCard(const CostmapPluginInfo & plugin, QWidget * parent)
 : QFrame(parent), name_label_(new QLabel(this)), type_label_(new QLabel(this)),
-  modified_label_(new QLabel(QStringLiteral("●"), this)), settings_button_(new QToolButton(this))
+  modified_label_(new QLabel(QStringLiteral("●"), this)), settings_button_(new QToolButton(this)),
+  mask_button_(new QToolButton(this))
 {
   setObjectName(QStringLiteral("costmapLayerCard"));
   setFrameShape(QFrame::StyledPanel);
@@ -28,6 +29,11 @@ LayerCard::LayerCard(const CostmapPluginInfo & plugin, QWidget * parent)
   layout->addLayout(text, 1);
   modified_label_->setToolTip(tr("Runtime parameters differ from the initial snapshot"));
   layout->addWidget(modified_label_);
+  mask_button_->setText(tr("Mask"));
+  mask_button_->setAutoRaise(true);
+  mask_button_->setToolTip(tr("Draw polygons and edit this filter's raster mask"));
+  layout->addWidget(mask_button_);
+  connect(mask_button_, &QToolButton::clicked, this, &LayerCard::maskEditRequested);
   settings_button_->setObjectName(QStringLiteral("layerSettingsButton"));
   settings_button_->setText(QStringLiteral("⚙"));
   settings_button_->setAutoRaise(true);
@@ -44,6 +50,7 @@ LayerCard::LayerCard(const CostmapPluginInfo & plugin, QWidget * parent)
 void LayerCard::setPlugin(const CostmapPluginInfo & plugin)
 {
   plugin_ = plugin;
+  mask_button_->setVisible(plugin.is_filter);
   name_label_->setText(QString::fromStdString(plugin.name));
   name_label_->setStyleSheet(QStringLiteral("font-size: 13px; font-weight: 600;"));
   type_label_->setText(
@@ -62,7 +69,8 @@ void LayerCard::setPlugin(const CostmapPluginInfo & plugin)
 void LayerCard::mouseReleaseEvent(QMouseEvent * event)
 {
   if (event->button() == Qt::LeftButton && plugin_.has_enabled_parameter &&
-    !settings_button_->geometry().contains(event->pos()))
+    !settings_button_->geometry().contains(event->pos()) &&
+    !(mask_button_->isVisible() && mask_button_->geometry().contains(event->pos())))
   {
     Q_EMIT toggleRequested(!plugin_.enabled);
     event->accept();

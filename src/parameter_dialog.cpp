@@ -73,7 +73,7 @@ ParameterDialog::ParameterDialog(
   sections_layout_(nullptr),
   status_(new QLabel(tr("Loading..."), this))
 {
-  setWindowTitle(tr("%1 parameters").arg(QString::fromStdString(plugin_name_)));
+  setWindowTitle(tr("%1 parameters").arg(QString::fromStdString(plugin_name_.empty() ? node_name_ : plugin_name_)));
   resize(620, 520);
   auto * layout = new QVBoxLayout(this);
   layout->addWidget(status_);
@@ -208,7 +208,7 @@ void ParameterDialog::loaded(std::vector<ParameterInfo> values, const std::strin
   status_->setText(
     tr("Descriptor read-only fields are locked. All other changes are staged until Apply;"
       " runtime support is decided by the running plugin."));
-  const std::string prefix = plugin_name_ + ".";
+  const std::string prefix = plugin_name_.empty() ? std::string{} : plugin_name_ + ".";
   for (auto & parameter : values) {
     if (parameter.name.rfind(prefix, 0) != 0) {continue;}
     const std::string relative = parameter.name.substr(prefix.size());
