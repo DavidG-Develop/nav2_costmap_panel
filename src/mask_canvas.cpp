@@ -31,7 +31,7 @@ MaskCanvas::MaskCanvas(QWidget * parent) : QGraphicsView(parent)
 void MaskCanvas::setMask(const nav_msgs::msg::OccupancyGrid & grid, bool fit)
 {
   height_ = grid.info.height;
-  mask_grid_ = std::make_shared<nav_msgs::msg::OccupancyGrid>(grid);
+  auto next_mask = std::make_shared<nav_msgs::msg::OccupancyGrid>(grid);
   QImage image(grid.info.width, grid.info.height, QImage::Format_ARGB32);
   for (std::uint32_t y = 0; y < grid.info.height; ++y) {
     auto * row = reinterpret_cast<QRgb *>(image.scanLine(grid.info.height - y - 1));
@@ -43,6 +43,8 @@ void MaskCanvas::setMask(const nav_msgs::msg::OccupancyGrid & grid, bool fit)
         (value < 0 ? qRgb(100, 120, 130) : qRgb(shade, shade, shade));
     }
   }
+  // setBackground passes *mask_grid_; keep that storage alive until all reads finish.
+  mask_grid_ = std::move(next_mask);
   image_->setPixmap(QPixmap::fromImage(image)); scene()->setSceneRect(image_->boundingRect());
   alignBackground();
   if (fit) {fitMask();}

@@ -77,6 +77,30 @@ TEST(MaskCanvas, BackgroundAlignsOriginAndResolutionAndHidesDifferentFrames)
   canvas.setBackground(background); EXPECT_FALSE(item->isVisible());
 }
 
+TEST(MaskCanvas, RepeatedBackgroundUpdatesPreserveMaskPixels)
+{
+  ensureApp();
+  nav2_costmap_panel::MaskCanvas canvas;
+  auto mask = map(); mask.data.front() = 100; mask.data.back() = 50;
+  canvas.setMask(mask);
+  QGraphicsPixmapItem * overlay = nullptr;
+  for (auto * item : canvas.scene()->items()) {
+    auto * pixmap = dynamic_cast<QGraphicsPixmapItem *>(item);
+    if (pixmap && pixmap->zValue() == 0) {overlay = pixmap;}
+  }
+  ASSERT_NE(overlay, nullptr);
+  for (int i = 0; i < 10; ++i) {
+    auto background = map(); background.info.origin.position.x = i * 0.1;
+    canvas.setBackground(background);
+    const auto pixels = overlay->pixmap().toImage();
+    ASSERT_EQ(pixels.width(), static_cast<int>(mask.info.width));
+    ASSERT_EQ(pixels.height(), static_cast<int>(mask.info.height));
+    EXPECT_EQ(qAlpha(pixels.pixel(0, mask.info.height - 1)), 170);
+    EXPECT_EQ(qAlpha(pixels.pixel(mask.info.width - 1, 0)), 120);
+    EXPECT_EQ(qAlpha(pixels.pixel(1, mask.info.height - 1)), 0);
+  }
+}
+
 TEST(MaskCanvas, PolygonClicksRasterizeWithoutChangingUnselectedCells)
 {
   ensureApp();
