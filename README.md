@@ -29,7 +29,15 @@ source install/setup.bash
 
 ## Usage
 
-In RViz, choose **Panels → Add New Panel → nav2_costmap_panel/CostmapPanel**. Select a namespace and refresh to discover its global and local costmap layers and filters. Root (`/`) and nested robot namespaces are supported.
+Start RViz with the panel already open:
+
+```bash
+ros2 launch nav2_costmap_panel costmap_panel.launch.py
+```
+
+For simulation, add `use_sim_time:=true`. To load your own RViz configuration, add `rviz_config:=/path/to/config.rviz`.
+
+Select a namespace and refresh to discover its global and local costmap layers and filters. Root (`/`) and nested robot namespaces are supported. The supplied Map display uses `/map`; select your robot's map topic and fixed frame in RViz when needed. To add the panel to an existing RViz session, choose **Panels → Add New Panel → nav2_costmap_panel/CostmapPanel**.
 
 Click a layer to change its `enabled` parameter. Standard filter cards use the filter's `toggle_filter` service. The settings button opens a searchable, generic parameter editor; edits are staged until **Apply**, and read-only descriptors are respected. Whether a parameter affects a running plugin depends on Nav2 and the plugin's dynamic parameter support.
 
@@ -42,12 +50,3 @@ Open **Mask** on a filter card to load its raster mask and display the navigatio
 Persistent **Apply** requires a running Nav2 `map_saver_server` with write access to the mask files in the Nav2 environment. The panel sends the edited mask to MapSaver in raw mode, then calls the mask server's `load_map` service. Review the selected saver and Nav2-side YAML path before applying. MapSaver does not create backups or save atomically; keep a backup of important masks. An RViz session publisher is also available for temporary changes, and **Export mask** saves a local YAML and PGM copy.
 
 The map and mask must use the same frame. The editor modifies masks for already configured filters; it does not add filter plugins to Nav2.
-
-## Tests
-
-```bash
-colcon test --packages-select nav2_costmap_panel
-colcon test-result --verbose
-```
-
-DDS integration tests require local network sockets. CI builds and tests all three distributions on pushes to `main`, pull requests, and manual runs. Live Nav2/RViz integration still needs separate verification.
