@@ -19,11 +19,7 @@ namespace
 {
 void ensureApp()
 {
-  static int argc = 1;
-  static char name[] = "mask_editor_test";
-  static char * argv[] = {name, nullptr};
-  static std::unique_ptr<QApplication> app;
-  if (!QCoreApplication::instance()) {app = std::make_unique<QApplication>(argc, argv);}
+  ASSERT_NE(QCoreApplication::instance(), nullptr);
 }
 
 bool waitFor(const std::function<bool()> & predicate)
@@ -88,6 +84,13 @@ void clickCell(nav2_costmap_panel::MaskCanvas * canvas, double x, double y)
   QApplication::sendEvent(canvas->viewport(), &up);
 }
 }  // namespace
+
+int main(int argc, char ** argv)
+{
+  QApplication app(argc, argv);
+  ::testing::InitGoogleTest(&argc, argv);
+  return RUN_ALL_TESTS();
+}
 
 TEST_F(MaskIntegration, RasterCanBeEditedThroughRealCanvasEventsAndPublished)
 {

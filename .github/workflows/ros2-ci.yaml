@@ -1,0 +1,96 @@
+name: ROS 2 CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: ${{ matrix.ros_distro }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: ros:${{ matrix.ros_distro }}-ros-base-${{ matrix.ubuntu }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - ros_distro: jazzy
+            ubuntu: noble
+          - ros_distro: lyrical
+            ubuntu: resolute
+          - ros_distro: rolling
+            ubuntu: resolute
+    defaults:
+      run:
+        shell: bash
+    env:
+      QT_QPA_PLATFORM: offscreen
+      ROS_LOCALHOST_ONLY: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: src/nav2_costmap_panel
+      # Rolling Nav2 interfaces may not yet be available as binary packages.
+      - name: Fetch Rolling Nav2 interfaces
+        if: matrix.ros_distro == 'rolling'
+        uses: actions/checkout@v4
+        with:
+          repository: ros-navigation/navigation2
+          ref: main
+          path: src/navigation2
+          sparse-checkout: |
+            nav2_common
+            nav2_msgs
+      - name: Set up dependencies
+        run: |
+          source /opt/ros/${{ matrix.ros_distro }}/setup.bash
+          apt-get update
+          apt-get install -y python3-colcon-common-extensions python3-rosdep
+          if [ ! -e /etc/ros/rosdep/sources.list.d/20-default.list ]; then
+            rosdep init
+          fi
+          rosdep update --rosdistro ${{ matrix.ros_distro }}
+          rosdep install --from-paths src --ignore-src -y --rosdistro ${{ matrix.ros_distro }}
+          rosdep check --from-paths src --ignore-src --rosdistro ${{ matrix.ros_distro }}
+      - name: Build Rolling Nav2 interfaces
+        if: matrix.ros_distro == 'rolling'
+        run: |
+          source /opt/ros/rolling/setup.bash
+          colcon build --base-paths src/navigation2 --symlink-install \
+            --cmake-args -DBUILD_TESTING=OFF
+      - name: Build panel and tests
+        run: |
+          source /opt/ros/${{ matrix.ros_distro }}/setup.bash
+          if [ -f install/setup.bash ]; then source install/setup.bash; fi
+          colcon build --packages-select nav2_costmap_panel --symlink-install \
+            --cmake-args -DBUILD_TESTING=ON -DNAV2_COSTMAP_PANEL_TEST_DDS=ON \
+            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+      - name: Test
+        run: |
+          source install/setup.bash
+          colcon test --packages-select nav2_costmap_panel \
+            --event-handlers console_direct+ --return-code-on-test-failure
+      - name: Report test results
+        if: always()
+        run: |
+          source /opt/ros/${{ matrix.ros_distro }}/setup.bash
+          if [ -d build/nav2_costmap_panel ]; then
+            colcon test-result --test-result-base build/nav2_costmap_panel --verbose
+          fi
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-${{ matrix.ros_distro }}
+          if-no-files-found: ignore
+          path: |
+            log/
+            build/nav2_costmap_panel/test_results/
+            build/nav2_costmap_panel/Testing/
